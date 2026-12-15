@@ -1,25 +1,43 @@
-"""Write the entry line: a 3 a.m. text from the fridge to its owner."""
+#!/usr/bin/env python3
+"""Write the fridge's 3am text message to entry.txt.
+
+The owner came in for water. The fridge, being the only light
+in the kitchen, witnessed what actually happened.
+"""
 
 import os
+import sys
 from pathlib import Path
 
-# The line is assembled from fragments so each beat can be revised on its own:
-# the texting opener, the timestamp, the visit count, and the ultimatum.
-FRAGMENTS = [
-    "u up? It's your fridge —",
-    "3:12 a.m.,",
-    "fourth opening since 3:00,",
-    "so either take the leftover curry",
-    "or admit you just miss my light.",
-]
+TIMESTAMP = "3:04am"
+ACCUSATION = (
+    "you came for water, left with cheesecake, "
+    "and wouldn't make eye contact."
+)
+VERDICT = "I saw everything. I was the light."
 
 
-def main() -> None:
-    output_dir = Path(os.environ.get("MAKEFUN_OUTPUT_DIR") or Path.cwd())
-    output_dir.mkdir(parents=True, exist_ok=True)
-    line = " ".join(FRAGMENTS)
-    (output_dir / "entry.txt").write_text(line + "\n", encoding="utf-8")
+def build_text() -> str:
+    # Collapse any wrapping whitespace from the constants so the
+    # message reads like one text, sent once, at 3:04am.
+    return " ".join(f"{TIMESTAMP} \u2014 {ACCUSATION} {VERDICT}".split())
+
+
+def main() -> int:
+    text = build_text()
+    if "\n" in text or not text.strip():
+        print("text must be one non-empty line", file=sys.stderr)
+        return 1
+    # It is a 3am text or it is nothing; keep the timestamp honest.
+    if not text.startswith("3:"):
+        print("text lost its 3am timestamp", file=sys.stderr)
+        return 1
+    out_dir = Path(os.environ.get("MAKEFUN_OUTPUT_DIR", "."))
+    out_dir.mkdir(parents=True, exist_ok=True)
+    (out_dir / "entry.txt").write_bytes((text + "\n").encode("utf-8"))
+    print(text)
+    return 0
 
 
 if __name__ == "__main__":
-    main()
+    raise SystemExit(main())
